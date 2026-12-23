@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createMotor, LOOKS, PALETTES } from "../lib/motor";
+import Biblioteca, { Fondo, useBiblioteca } from "./biblioteca";
 
 const pals = PALETTES as Record<string, string[]>;
 const looks = LOOKS as string[][];
@@ -16,7 +17,7 @@ type Cfg = typeof START;
 
 const longHex = (h: string) => (h.length === 4 ? "#" + [...h.slice(1)].map((d) => d + d).join("") : h);
 
-function table(cfg: Cfg) {
+function table(cfg: Cfg, all: Record<string, string[]> = pals) {
   const row = (list: string[]) => {
     const c = document.createElement("canvas");
     c.width = 256; c.height = 1;
@@ -26,7 +27,7 @@ function table(cfg: Cfg) {
     x.fillStyle = gr; x.fillRect(0, 0, 256, 1);
     return Array.from(x.getImageData(0, 0, 256, 1).data);
   };
-  const b = row(pals[cfg.mixWith]);
+  const b = row(all[cfg.mixWith] ?? cfg.colors);
   return row(cfg.colors).map((n, i) => n + (b[i] - n) * (cfg.mix / 100));
 }
 
@@ -44,25 +45,42 @@ export default function Home() {
   const live = useRef({ cfg, lut: [] as number[], over: null as HTMLImageElement | null, t0: 0 });
   live.current.cfg = cfg;
 
+  const lib = useBiblioteca();
+  const all: Record<string, string[]> = { ...pals, ...lib.propias };
+  const nameOf = (c: string[]) => Object.keys(all).find((n) => all[n].join() === c.join());
+
+  const save = (c: Cfg) => {
+    const cv = canvas(192, c.vertical ? 341 : 108);
+    createMotor(cv, canvas(cv.width, cv.height))(0.13, { ...c, textStyle: "no", grain: 0 }, table(c, all), null);
+    const look = looks.find(([id]) => id === c.look)?.[1] ?? c.look;
+    const item: Fondo = {
+      id: String(Date.now()), nombre: `${look} ${c.vertical ? "9:16" : "16:9"}`,
+      fecha: new Date().toLocaleDateString("es-CO"), paleta: nameOf(c.colors) ?? "Sin nombre",
+      mini: cv.toDataURL("image/jpeg", 0.7), cfg: c,
+    };
+    lib.guardarFondos((a) => [item, ...a]);
+    setStatus("Guardado en la biblioteca.");
+  };
+
   const set = <K extends keyof Cfg>(k: K, v: Cfg[K]) => setCfg((c) => ({ ...c, [k]: v }));
 
   useEffect(() => {
-    live.current.lut = table(cfg);
-  }, [cfg.colors, cfg.mixWith, cfg.mix]);
+    live.current.lut = table(cfg, all);
+  }, [cfg.colors, cfg.mixWith, cfg.mix, lib.propias]);
 
   // Miniaturas reales de cada forma con la paleta actual
   useEffect(() => {
     const id = setTimeout(() => {
       const cv = canvas(192, 108);
       const draw = createMotor(cv, canvas(192, 108));
-      const lut = table(cfg);
+      const lut = table(cfg, all);
       setThumbs(Object.fromEntries(looks.map(([look]) => {
         draw(0.13, { ...START, look, grain: 0, vig: 0, textStyle: "no" }, lut, null);
         return [look, cv.toDataURL("image/jpeg", 0.8)];
       })));
     }, 250);
     return () => clearTimeout(id);
-  }, [cfg.colors, cfg.mixWith, cfg.mix]);
+  }, [cfg.colors, cfg.mixWith, cfg.mix, lib.propias]);
 
   useEffect(() => {
     const cv = cvRef.current!;
@@ -110,7 +128,7 @@ export default function Home() {
         a.href = URL.createObjectURL(new Blob(parts, { type }));
         a.download = `loop4churches-${vertical ? "9x16" : "16x9"}.${type.includes("mp4") ? "mp4" : "webm"}`;
         a.click();
-        setRecording(false); setStatus("Loop descargado.");
+        setRecording(false); save({ ...cfg, vertical }); setStatus("Loop descargado y guardado en la biblioteca.");
       };
       live.current.t0 = performance.now();
       rec.start();
@@ -177,7 +195,7 @@ export default function Home() {
         </section>
         <aside className="sidebar" inert={recording}>
           <div className="tabs" role="tablist">
-            {["Forma", "Color", "Movimiento", "Letras"].map((n) => (
+            {["Forma", "Color", "Movimiento", "Letras", "Biblioteca"].map((n) => (
               <button key={n} role="tab" aria-selected={tab === n} onClick={() => setTab(n)}>{n}</button>
             ))}
           </div>
@@ -195,13 +213,18 @@ export default function Home() {
                 </div>
               </>
             )}
+            {tab === "Biblioteca" && (
+              <Biblioteca lib={lib} colores={cfg.colors} onGuardar={() => save(cfg)}
+                onPaleta={(c) => set("colors", c)}
+                onAbrir={(f) => { setCfg({ ...START, ...f.cfg }); setStatus(`Abierto: ${f.nombre}`); }} />
+            )}
             {tab === "Color" && (
               <>
                 <div className="field">
                   <label>Paleta</label>
-                  <select className="select" aria-label="Paleta" value={Object.keys(pals).find((n) => pals[n] === cfg.colors) ?? ""} onChange={(e) => set("colors", pals[e.target.value])}>
+                  <select className="select" aria-label="Paleta" value={nameOf(cfg.colors) ?? ""} onChange={(e) => set("colors", all[e.target.value])}>
                     <option value="" disabled>Personalizada</option>
-                    {Object.keys(pals).map((n) => <option key={n}>{n}</option>)}
+                    {Object.keys(all).map((n) => <option key={n}>{n}</option>)}
                   </select>
                 </div>
                 <div className="swatch-row field">
@@ -211,7 +234,7 @@ export default function Home() {
                 </div>
                 <button className="mini-btn" disabled={cfg.colors.length >= 8} onClick={() => set("colors", [...cfg.colors, "#ffffff"])}>Añadir color</button>{" "}
                 <button className="mini-btn" disabled={cfg.colors.length <= 2} onClick={() => set("colors", cfg.colors.slice(0, -1))}>Quitar color</button>
-                {select("Mezclar con", "mixWith", Object.keys(pals).map((n) => [n, n]))}
+                {select("Mezclar con", "mixWith", Object.keys(all).map((n) => [n, n]))}
                 {slider("Cantidad de mezcla", "mix", 0, 100)}
                 {check("Varios colores en movimiento", "zones")}
               </>

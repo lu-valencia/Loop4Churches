@@ -6,3 +6,8 @@
 5. **Exportar loop:** elige el formato. La grabación dura lo mismo que el loop; deja la pestaña visible.
 
 El archivo sale en MP4 o WebM según el navegador. Los ajustes no se guardan al recargar.
+
+## Biblioteca
+Cada exportación queda registrada y agrupada por paleta; también puedes guardar sin exportar. Se guarda el diseño y una miniatura, no el video: ábrelo y vuelve a exportarlo. El logo y las letras subidas no se guardan.
+
+Los datos viven solo en ese navegador. Usa **Descargar copia** para respaldarlos o pasarlos a otro computador.

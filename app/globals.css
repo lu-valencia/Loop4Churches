@@ -73,3 +73,10 @@ input[type="color"]::-webkit-color-swatch { border: 1px solid var(--border); bor
 .thumb { width: 100%; object-fit: cover; }
 input[type="file"] { width: 100%; }
 @media (max-width: 860px) { .canvas-well { height: auto; grid-template: auto / minmax(0, 1fr); } #cv { max-height: 60vh; } }
+.panel h3 { font-size: 14px; margin: 24px 0 8px; }
+.panel h4 { font-size: 13px; margin: 14px 0 8px; display: flex; align-items: center; gap: 8px; }
+.fila { display: flex; gap: 6px; margin-bottom: 8px; }
+.ancho { width: 100%; }
+.muestra { width: 44px; height: 14px; border-radius: 3px; flex: none; }
+.paleta { flex: 1; display: flex; align-items: center; gap: 8px; background: none; border: 1px solid var(--border); border-radius: 4px; padding: 6px 8px; text-align: left; }
+.tabs button { font-size: 13px; }
