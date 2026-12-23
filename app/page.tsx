@@ -95,7 +95,7 @@ export default function Home() {
   };
 
   const record = (vertical: boolean) => {
-    const type = ["video/mp4", "video/webm;codecs=vp9", "video/webm"].find((x) => MediaRecorder.isTypeSupported(x));
+    const type = ["video/mp4;codecs=avc1.640028", "video/mp4", "video/webm;codecs=vp9", "video/webm"].find((x) => MediaRecorder.isTypeSupported(x));
     if (!type) return setStatus("Tu navegador no permite grabar video.");
     setChoosing(false); setRecording(true); set("vertical", vertical);
     setStatus("Grabando un loop completo. No cambies de pestaña.");
